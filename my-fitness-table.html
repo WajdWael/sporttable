@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Fitness Table</title>
+<style>
+  body{font-family:Arial,sans-serif;background:#f4f7f6;color:#1f2d2a;margin:0;padding:16px}
+  main{max-width:1000px;margin:auto}
+  .bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+  .bars div{background:#fff;padding:10px;border-radius:8px;border:1px solid #d5dfdc}
+  progress{width:100%;height:14px;accent-color:#0f8b6d}
+  .wrap{overflow-x:auto}
+  table{width:100%;min-width:750px;border-collapse:collapse;background:#fff;font-size:14px}
+  th,td{border:1px solid #cbd8d4;padding:10px;text-align:left;vertical-align:top;line-height:1.5}
+  th{background:#0f8b6d;color:#fff}
+  small{display:block;color:#536661;margin-top:4px}
+  a{display:block;color:#0759b3;padding:3px 0}
+  input{transform:scale(1.3);margin-right:8px}
+  tr.done td{background:#dcf5e9}
+  tr.rest td{background:#fff3d6}
+  tr.today{outline:4px solid #e08a00;outline-offset:-4px}
+  #warn{color:#a40000}
+</style>
+</head>
+<body>
+<main>
+<h1>My Fitness Table</h1>
+<p>29 November – 29 December 2026. Friday is rest day.</p>
+<p><b>Safety:</b> stop jumping if your knees, shins or ankles hurt. For chest pain, fainting or unusual breathlessness, stop and get medical help. For chair dips, use a strong chair without wheels, placed against a wall.</p>
+<p id="warn"></p>
+<div class="bars" id="bars"></div>
+<div class="wrap">
+<table>
+<thead><tr><th>Day and date</th><th>Walking</th><th>Jump rope</th><th>Strength and cool-down</th><th>Day done</th></tr></thead>
+<tbody id="body"></tbody>
+</table>
+</div>
+</main>
+<script>
+const KEY = "myFitnessTable2026";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; }
+catch (e) { document.getElementById("warn").textContent = "This browser could not load saved progress."; }
+
+function video(name, id) {
+  return `<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">▶ ${name}</a>`;
+}
+const E = {
+  squat: video("Squat", "4DJz_NOIu-o"),
+  lunge: video("Reverse lunge", "ALl174GTuoY"),
+  bridge: video("Glute bridge", "KrTnbk_vbxE"),
+  calf: video("Calf raise", "M49slU9_0tY"),
+  wall: video("Wall push-up", "jmfBUB0eZJg"),
+  knee: video("Knee push-up", "z8nUnCdZXQI"),
+  dips: video("Chair dips", "RkGy0EsRyRY"),
+  row: video("Backpack row", "i1insIGkHUc"),
+  plank: video("Plank", "lXcYmw3BiBw"),
+  side: video("Side plank (both sides)", "oEs8ZvVDOzI"),
+  bugdog: video("Dead bug and bird dog", "oV1_T-5ksj8"),
+  press: video("Bottle shoulder press", "_EfxvxpCgqA")
+};
+// 0 = Sunday ... 6 = Saturday. 3 = easy day, 5 = rest day
+const plan = {
+  0: ["Legs", ["squat","lunge","bridge","calf"]],
+  1: ["Upper body", ["wall","knee","dips","row"]],
+  2: ["Core", ["plank","side","bugdog"]],
+  4: ["Full body", ["squat","knee","lunge","row"]],
+  6: ["Arms and core", ["knee","row","press","plank"]]
+};
+const brisk = [15,20,20,25,25];
+const jump = [3,4,5,5,6];
+const strength = [10,12,15,15,18];
+const body = document.getElementById("body");
+
+function cell(id, title, details) {
+  return `<td><label><input type="checkbox" class="task" data-id="${id}" ${saved[id] ? "checked" : ""}><b>${title}</b></label>${details}</td>`;
+}
+
+for (let i = 0; i < 31; i++) {
+  const date = new Date(2026, 10, 29 + i);
+  const day = date.getDay();
+  const week = Math.floor(i / 7);
+  const p = plan[day];
+  const row = document.createElement("tr");
+  const dayName = date.toLocaleDateString("en-GB", {weekday: "long"});
+  const dayDate = date.toLocaleDateString("en-GB", {day: "numeric", month: "long"});
+  const first = `<td><b>${dayName}</b><br>${dayDate}<small>${day === 5 ? "Rest" : p ? p[0] : "Easy day"}</small></td>`;
+
+  if (day === 5) {
+    row.className = "rest";
+    row.innerHTML = first + `<td colspan="4"><b>Rest day.</b> No workout. Relax and sleep well.</td>`;
+  } else {
+    const fast = p ? brisk[week] : 10;
+    row.innerHTML = first
+      + cell(i + "-walk", `${fast + 10} min`,
+          `<small>5 min slow warm-up, ${fast} min ${p ? "fast" : "relaxed"}, 5 min slow down</small>`
+          + video("Brisk walking", "2VVjeqedgQY"))
+      + cell(i + "-jump", `${p ? jump[week] : 2} min`,
+          `<small>Jump 30 sec, rest 30 sec, until time ends</small>`
+          + video("Jump rope", "DpAOzzfaOHQ"))
+      + (p
+        ? cell(i + "-strength", `${strength[week]} min + 5 min`,
+            p[1].map(k => E[k]).join("")
+            + `<small>Do each move 40 sec, rest 20 sec. Repeat the list for ${strength[week]} min. Then cool down:</small>`
+            + video("5 min cool-down", "SbURodJWeMM"))
+        : cell(i + "-strength", "10 min",
+            video("Gentle stretching", "7EcMdh8A7js") + `<small>This is your cool-down</small>`))
+      + `<td><label><input type="checkbox" class="all"> <span></span></label><progress max="3" value="0"></progress></td>`;
+  }
+  if (date.toDateString() === new Date().toDateString()) row.classList.add("today");
+  body.appendChild(row);
+}
+
+const names = ["Walking", "Jump rope", "Strength", "Full days"];
+document.getElementById("bars").innerHTML = names.map((n, i) =>
+  `<div><span id="t${i}"></span><progress id="p${i}" max="27" value="0"></progress></div>`).join("");
+
+function update() {
+  const total = [0,0,0,0];
+  [...body.rows].forEach(row => {
+    const boxes = [...row.querySelectorAll(".task")];
+    if (!boxes.length) return;
+    let count = 0;
+    boxes.forEach((box, i) => { if (box.checked) { count++; total[i]++; } });
+    row.querySelector(".all").checked = count === 3;
+    row.querySelector("span").textContent = count + "/3";
+    row.querySelector("progress").value = count;
+    row.classList.toggle("done", count === 3);
+    if (count === 3) total[3]++;
+  });
+  total.forEach((v, i) => {
+    document.getElementById("p" + i).value = v;
+    document.getElementById("t" + i).textContent = `${names[i]}: ${v}/27 (${Math.round(v / 27 * 100)}%)`;
+  });
+}
+
+body.addEventListener("change", event => {
+  if (event.target.classList.contains("all")) {
+    event.target.closest("tr").querySelectorAll(".task").forEach(b => b.checked = event.target.checked);
+  }
+  body.querySelectorAll(".task").forEach(b => saved[b.dataset.id] = b.checked);
+  try { localStorage.setItem(KEY, JSON.stringify(saved)); }
+  catch (e) { document.getElementById("warn").textContent = "Your progress could not be saved in this browser."; }
+  update();
+});
+
+update();
+const today = document.querySelector(".today");
+if (today) today.scrollIntoView({block: "center"});
+</script>
+</body>
+</html>
